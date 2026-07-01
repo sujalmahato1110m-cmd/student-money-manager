@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Money Manager</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#0ea5e9,#10b981);
+    min-height:100vh;
+    padding:20px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+.card{
+    background:white;
+    border-radius:20px;
+    padding:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,.1);
+    margin-bottom:20px;
+}
+
+h1,h2{
+    margin-bottom:15px;
+}
+
+.login{
+    max-width:450px;
+    margin:50px auto;
+}
+
+input,select,button{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border-radius:10px;
+    border:1px solid #ccc;
+}
+
+button{
+    background:#10b981;
+    color:white;
+    border:none;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    background:#059669;
+}
+
+.dashboard{
+    display:none;
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+}
+
+.stat{
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    text-align:center;
+    box-shadow:0 5px 20px rgba(0,0,0,.1);
+}
+
+.stat h3{
+    color:#666;
+}
+
+.stat h2{
+    color:#111;
+}
+
+.forms{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th{
+    background:#0ea5e9;
+    color:white;
+    padding:12px;
+}
+
+td{
+    padding:10px;
+    border-bottom:1px solid #eee;
+}
+
+.action{
+    width:auto;
+    padding:5px 10px;
+    margin:2px;
+}
+
+@media(max-width:900px){
+    .cards,.forms{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card login" id="loginBox">
+    <h1>💰 Student Money Manager</h1>
+
+    <input id="studentName" placeholder="Student Name">
+
+    <input id="studentId" placeholder="Student ID">
+
+    <input id="password" type="password"
+    placeholder="Password">
+
+    <button onclick="login()">
+        Login
+    </button>
+</div>
+
+<div class="dashboard" id="dashboard">
+
+    <div class="card">
+        <h1>
+            Welcome,
+            <span id="welcome"></span>
+        </h1>
+    </div>
+
+    <div class="cards">
+
+        <div class="stat">
+            <h3>Total Received</h3>
+            <h2>₹<span id="income">0</span></h2>
+        </div>
+
+        <div class="stat">
+            <h3>Total Spent</h3>
+            <h2>₹<span id="expense">0</span></h2>
+        </div>
+
+        <div class="stat">
+            <h3>Money Left</h3>
+            <h2>₹<span id="balance">0</span></h2>
+        </div>
+
+        <div class="stat">
+            <h3>Budget Used</h3>
+            <h2><span id="percent">0</span>%</h2>
+        </div>
+
+    </div>
+
+    <br>
+
+    <div class="forms">
+
+        <div class="card">
+            <h2>💵 Add Money</h2>
+
+            <select id="incomeType">
+                <option>Pocket Money</option>
+                <option>Scholarship</option>
+                <option>Salary</option>
+                <option>Family Support</option>
+                <option>Other</option>
+            </select>
+
+            <input id="incomeAmount"
+            type="number"
+            placeholder="How much money?">
+
+            <button onclick="addIncome()">
+                Add Money
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>🛒 Add Expense</h2>
+
+            <select id="expenseType">
+                <option>Food</option>
+                <option>Transport</option>
+                <option>Education</option>
+                <option>Shopping</option>
+                <option>Entertainment</option>
+                <option>Medical</option>
+                <option>Hostel/Rent</option>
+                <option>Other</option>
+            </select>
+
+            <input id="expenseName"
+            placeholder="What did you buy?">
+
+            <input id="expenseAmount"
+            type="number"
+            placeholder="Amount">
+
+            <button onclick="addExpense()">
+                Add Expense
+            </button>
+        </div>
+
+    </div>
+
+    <div class="card">
+
+        <h2>📋 Expense History</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="history">
+
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+</div>
+
+<script>
+
+let data =
+JSON.parse(
+localStorage.getItem(
+"studentMoney"
+)
+) || [];
+
+function login(){
+
+    let name =
+    document
+    .getElementById(
+    "studentName"
+    ).value;
+
+    if(name==""){
+        alert(
+        "Enter your name"
+        );
+        return;
+    }
+
+    document
+    .getElementById(
+    "welcome"
+    ).innerText=name;
+
+    document
+    .getElementById(
+    "loginBox"
+    ).style.display="none";
+
+    document
+    .getElementById(
+    "dashboard"
+    ).style.display="block";
+
+    render();
+}
+
+function save(){
+    localStorage
+    .setItem(
+    "studentMoney",
+    JSON.stringify(data)
+    );
+}
+
+function addIncome(){
+
+    let amount =
+    Number(
+    document
+    .getElementById(
+    "incomeAmount"
+    ).value);
+
+    let type =
+    document
+    .getElementById(
+    "incomeType"
+    ).value;
+
+    if(amount<=0)return;
+
+    data.push({
+        type:"Received",
+        detail:type,
+        amount:amount,
+        date:new Date()
+        .toLocaleDateString()
+    });
+
+    save();
+    render();
+}
+
+function addExpense(){
+
+    let amount =
+    Number(
+    document
+    .getElementById(
+    "expenseAmount"
+    ).value);
+
+    let name =
+    document
+    .getElementById(
+    "expenseName"
+    ).value;
+
+    let type =
+    document
+    .getElementById(
+    "expenseType"
+    ).value;
+
+    if(amount<=0)return;
+
+    data.push({
+        type:type,
+        detail:name,
+        amount:-amount,
+        date:new Date()
+        .toLocaleDateString()
+    });
+
+    save();
+    render();
+}
+
+function removeItem(i){
+
+    data.splice(i,1);
+
+    save();
+
+    render();
+}
+
+function editItem(i){
+
+    let v =
+    prompt(
+    "Enter new amount",
+    Math.abs(
+    data[i].amount
+    ));
+
+    if(v){
+
+        data[i].amount =
+        data[i].amount>0 ?
+        Number(v) :
+        -Number(v);
+
+        save();
+
+        render();
+    }
+}
+
+function render(){
+
+    let income=0;
+    let expense=0;
+
+    let html="";
+
+    data.forEach((d,i)=>{
+
+        if(d.amount>0)
+            income+=d.amount;
+        else
+            expense+=Math.abs(
+            d.amount);
+
+        html += `
+        <tr>
+        <td>${d.date}</td>
+        <td>${d.type}</td>
+        <td>${d.detail}</td>
+        <td>₹${Math.abs(d.amount)}</td>
+        <td>
+        <button
+        class="action"
+        onclick="editItem(${i})">
+        Edit
+        </button>
+
+        <button
+        class="action"
+        onclick="removeItem(${i})">
+        Delete
+        </button>
+        </td>
+        </tr>
+        `;
+    });
+
+    document
+    .getElementById(
+    "history"
+    ).innerHTML=html;
+
+    document
+    .getElementById(
+    "income"
+    ).innerText=income;
+
+    document
+    .getElementById(
+    "expense"
+    ).innerText=expense;
+
+    document
+    .getElementById(
+    "balance"
+    ).innerText=
+    income-expense;
+
+    let p=0;
+
+    if(income>0)
+        p=((expense/
+        income)*100)
+        .toFixed(1);
+
+    document
+    .getElementById(
+    "percent"
+    ).innerText=p;
+}
+
+</script>
+
+</body>
+</html>
